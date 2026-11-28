@@ -3,30 +3,32 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>HearthLedger — Household Budget</title>
-<meta name="description" content="HearthLedger: a household budget planner that runs entirely in your browser. Track spending, set category budgets, grow savings goals and read a monthly report.">
-<meta name="theme-color" content="#1f4d35">
+<title>Kettle &amp; Coin — Household Budget Planner</title>
+<meta name="description" content="Kettle & Coin is a household budget planner that runs entirely in your browser: track spending, set category budgets, plan bills, grow savings goals and run what-if money calculators.">
+<meta name="theme-color" content="#0e4f45">
 <link rel="stylesheet" href="style.css">
 <script type="module" src="main.js"></script>
 </head>
 <body>
-<header class="site-header">
-  <a class="brand" href="#/">
-    <span class="brand-mark" aria-hidden="true">HL</span>
-    <span class="brand-text">HearthLedger<small>Household budget planner</small></span>
+<header class="topbar">
+  <a class="brand" href="#/" aria-label="Kettle and Coin home">
+    <span class="brand-badge" aria-hidden="true">K&amp;C</span>
+    <span class="brand-words">Kettle &amp; Coin<small>Household budget planner</small></span>
   </a>
-  <nav class="site-nav" aria-label="Main">
+  <nav class="main-nav" aria-label="Main">
     <a href="#/" data-nav="dashboard">Overview</a>
     <a href="#/transactions" data-nav="transactions">Transactions</a>
     <a href="#/budgets" data-nav="budgets">Budgets</a>
+    <a href="#/bills" data-nav="bills">Bills</a>
     <a href="#/goals" data-nav="goals">Savings goals</a>
+    <a href="#/planner" data-nav="planner">Money planner</a>
     <a href="#/report" data-nav="report">Monthly report</a>
   </nav>
 </header>
-<main id="app" class="page"></main>
+<main id="app" class="page" tabindex="-1"></main>
 <footer class="site-footer">
-  <p>HearthLedger keeps every figure on this device — the page works fully offline, no account and no network.</p>
-  <p class="footer-note">Sample household: the Hartono family, November 2026. Edit budgets and goals to make it yours.</p>
+  <p><strong>Kettle &amp; Coin</strong> keeps every figure on this device. The planner works fully offline — no account, no network, nothing leaves the browser.</p>
+  <p class="footer-note">Showing the Alvarez household, November 2026. Change any budget, bill or goal and every total, chart and tip updates at once.</p>
 </footer>
 </body>
 </html>
