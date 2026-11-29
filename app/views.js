@@ -1,10 +1,10 @@
 // Kettle & Coin — the seven ledger pages. All figures come from calc.js.
-import { HOUSEHOLD, CATEGORIES, TRANSACTIONS, BILLS, GOALS, DEBTS, ACCOUNTS, SAMPLE_CSV, monthTransactions } from "./data.js";
+import { HOUSEHOLD, CATEGORIES, TRANSACTIONS, BILLS, GOALS, DEBTS, ACCOUNTS, SAMPLE_CSV, monthTransactions, accountOf } from "./data.js";
 import * as C from "./calc.js";
 import { donut, paceChart, trendChart, compareBars, sankey, netWorthChart } from "./charts.js";
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const catLabel = (id) => (id === "income" ? "Income" : CATEGORIES.find((c) => c.id === id)?.label || id);
+const catLabel = (id) => (id === "income" ? "Income" : id === "savings" ? "To savings" : CATEGORIES.find((c) => c.id === id)?.label || id);
 const catColor = (id) => (id === "income" ? "#0f4c4c" : CATEGORIES.find((c) => c.id === id)?.color || "#999");
 
 function heatmap() {
@@ -40,7 +40,7 @@ export function viewOverview(state) {
   const t = C.totals(state.txs);
   const bills = C.billsSummary();
   const sr = C.savingsRate();
-  const recent = state.txs.slice(-6).reverse();
+  const recent = state.txs.slice(-5).reverse();
   const goalsMini = GOALS.slice(0, 3).map((g) => {
     const f = C.goalForecast(g);
     return `<div class="mini-goal"><span>${esc(g.name)}</span><div class="track thin"><div class="fill" style="width:${f.pct.toFixed(0)}%;background:${g.color}"></div></div><b>${C.fmt(g.saved)} / ${C.fmt(g.target)}</b></div>`;
@@ -55,7 +55,7 @@ export function viewOverview(state) {
     <span class="fc-stamp">CLOSED</span>
     <p>${MONTH_NAMES[month]} 2026 finished with <b>${C.fmt(md.left)} saved</b> — ${C.fmt(md.income)} in, ${C.fmt(md.spent)} out. Pick another month above to compare.</p>
   </section>`;
-  const accountsStrip = `<section class="accounts">${ACCOUNTS.map((a) => `<div class="acct"><span>${esc(a.name)}</span><b class="${a.balance < 0 ? "neg" : ""}">${C.fmtSigned(a.balance)}</b><small>${esc(a.note)}</small></div>`).join("")}<div class="acct total"><span>Net worth</span><b>${C.fmt(ACCOUNTS.reduce((s, a) => s + a.balance, 0))}</b><small>all accounts together</small></div></section>`;
+  const accountsStrip = `<section class="accounts">${ACCOUNTS.map((a) => `<button class="acct" data-acct="${a.id}" title="Show ${esc(a.name)} entries"><span>${esc(a.name)}</span><b class="${a.balance < 0 ? "neg" : ""}">${C.fmtSigned(a.balance)}</b><small>${esc(a.note)} · tap to filter</small></button>`).join("")}<div class="acct total"><span>Net worth</span><b>${C.fmt(ACCOUNTS.reduce((s, a) => s + a.balance, 0))}</b><small>all accounts together</small></div></section>`;
   return `
   <section class="monthbar"><span>Viewing</span>${pills}<span class="monthbar-note">${MONTH_NAMES[month]} 2026${md.live ? ` · live, day ${HOUSEHOLD.today} of ${HOUSEHOLD.daysInMonth}` : " · closed month"}</span></section>
   ${accountsStrip}
@@ -67,12 +67,12 @@ export function viewOverview(state) {
   </section>
   ${forecastStrip}
   <section class="grid3">
-    <div class="card"><h3>Where it went · ${month}</h3><div class="donut-row">${donut(md.cats, 132)}<ul class="legend">${md.cats.slice(0, 6).map((c) => `<li><span class="sw" style="background:${c.color}"></span>${c.label} <b>${C.fmt(c.spent)}</b></li>`).join("")}</ul></div></div>
+    <div class="card"><h3>Where it went · ${month}</h3><div class="donut-row">${donut(md.cats, 118)}<ul class="legend">${md.cats.slice(0, 6).map((c) => `<li><span class="sw" style="background:${c.color}"></span>${c.label} <b>${C.fmt(c.spent)}</b></li>`).join("")}</ul></div></div>
     <div class="card"><h3>Budgets${md.live ? ` vs pace <small>(tick = day ${HOUSEHOLD.today} even pace)</small>` : ` · ${month} final`}</h3>${budgetBars(6, md.cats, md.live)}</div>
     <div class="card"><h3>November, day by day</h3>${heatmap()}</div>
   </section>
   <section class="grid3">
-    <div class="card"><h3>Twelve months: in vs out</h3>${trendChart(C.history(), 360, 138)}<p class="note">* November is month-to-date (day ${HOUSEHOLD.today}). Teal = in, rust = out. Click a month above to open it.</p></div>
+    <div class="card"><h3>Twelve months: in vs out</h3>${trendChart(C.history(), 360, 100)}<p class="note">* November is month-to-date (day ${HOUSEHOLD.today}). Teal = in, rust = out. Click a month above to open it.</p></div>
     <div class="card"><h3>Still to pay</h3><ul class="rows">${bills.next.map((b) => `<li><span>${esc(b.name)} <small>· Nov ${b.due}</small></span><b>${C.fmt(b.amount)}</b></li>`).join("")}</ul><p class="note">Total still due: <b>${C.fmt(bills.dueTotal)}</b> · all bills ${C.fmt(bills.yearly)}/year</p><h3 class="sub">Savings goals</h3>${goalsMini}</div>
     <div class="card"><h3>Latest activity</h3><ul class="rows">${recent.map(([d, label, cat, amt]) => `<li><span><span class="sw" style="background:${catColor(cat)}"></span>${esc(label)} <small>· Nov ${d}</small></span><b class="${amt < 0 ? "neg" : "pos"}">${C.fmtSigned(amt)}</b></li>`).join("")}</ul><p class="note">Full ledger on the Transactions page — search, filter, add your own.</p></div>
   </section>`;
@@ -85,7 +85,8 @@ export function viewTransactions(state) {
   const q = (state.q || "").toLowerCase();
   const cat = state.cat || "all";
   const sort = state.sort || "date-desc";
-  let rows = monthTxs.filter(([, label, c]) => (cat === "all" || c === cat) && label.toLowerCase().includes(q));
+  const acct = state.acct || "all";
+  let rows = monthTxs.filter(([, label, c]) => (cat === "all" || c === cat) && (acct === "all" || accountOf(c) === acct) && label.toLowerCase().includes(q));
   if (sort === "date-desc") rows = rows.slice().reverse();
   if (sort === "amount-desc") rows = rows.slice().sort((a, b) => Math.abs(b[3]) - Math.abs(a[3]));
   if (sort === "amount-asc") rows = rows.slice().sort((a, b) => Math.abs(a[3]) - Math.abs(b[3]));
@@ -105,6 +106,7 @@ export function viewTransactions(state) {
     <div class="controls">
       <input id="tx-q" type="search" placeholder="Search the ledger…" value="${esc(state.q || "")}">
       <select id="tx-cat"><option value="all">All categories</option><option value="income">Income</option>${CATEGORIES.map((c) => `<option value="${c.id}"${cat === c.id ? " selected" : ""}>${c.label}</option>`).join("")}</select>
+      <select id="tx-acct"><option value="all">All accounts</option>${ACCOUNTS.map((a) => `<option value="${a.id}"${acct === a.id ? " selected" : ""}>${a.name}</option>`).join("")}</select>
       <select id="tx-sort">
         <option value="date-desc"${sort === "date-desc" ? " selected" : ""}>Newest first</option>
         <option value="date-asc"${sort === "date-asc" ? " selected" : ""}>Oldest first</option>
@@ -113,8 +115,8 @@ export function viewTransactions(state) {
       </select>
     </div>
     <p class="note">Showing ${rows.length} entries · net ${C.fmtSigned(shown)} · ↻ marks charges that repeat every month</p>
-    <table class="ledger"><thead><tr><th>Day</th><th>Entry</th><th>Category</th><th class="r">Amount</th><th></th></tr></thead>
-    <tbody>${rows.map(([d, label, c, amt]) => `<tr><td>${month} ${d}</td><td>${esc(label)}${recurring.has(label) ? ` <span class="rec-badge">↻ recurring</span>` : ""}</td><td><span class="sw" style="background:${catColor(c)}"></span>${catLabel(c)}</td><td class="r ${amt < 0 ? "neg" : "pos"}">${C.fmtSigned(amt)}</td><td>${live ? `<button class="del" data-del="${esc(label)}|${d}|${amt}" title="Remove entry">×</button>` : ""}</td></tr>`).join("")}</tbody></table>
+    <table class="ledger"><thead><tr><th>Day</th><th>Entry</th><th>Category</th><th>Account</th><th class="r">Amount</th><th></th></tr></thead>
+    <tbody>${rows.map(([d, label, c, amt]) => `<tr><td>${month} ${d}</td><td>${esc(label)}${recurring.has(label) ? ` <span class="rec-badge">↻ recurring</span>` : ""}</td><td><span class="sw" style="background:${catColor(c)}"></span>${catLabel(c)}</td><td>${ACCOUNTS.find((a) => a.id === accountOf(c)).name}</td><td class="r ${amt < 0 ? "neg" : "pos"}">${C.fmtSigned(amt)}</td><td>${live ? `<button class="del" data-del="${esc(label)}|${d}|${amt}" title="Remove entry">×</button>` : ""}</td></tr>`).join("")}</tbody></table>
   </section>
   <section class="card">
     <h3>Add an entry</h3>

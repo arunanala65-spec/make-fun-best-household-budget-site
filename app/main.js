@@ -8,7 +8,7 @@ const state = {
   budgets: {},
   paid: BILLS.map((b) => b.paid),
   topups: {},
-  q: "", cat: "all", sort: "date-desc",
+  q: "", cat: "all", sort: "date-desc", acct: "all",
   pay: 2980, extra: 150, emMonths: 6, month: "Nov",
 };
 
@@ -25,11 +25,21 @@ const pages = {
 const app = document.getElementById("app");
 
 function currentPage() {
-  const h = location.hash.replace("#", "");
+  const h = location.hash.replace("#", "").split("?")[0];
   return pages[h] ? h : "overview";
 }
 
+// Planner sliders can be preset from the address bar (e.g.
+// #planner?pay=3400&extra=250) so a shared link opens on that scenario.
+function applyHashParams() {
+  const q = location.hash.split("?")[1];
+  if (!q) return;
+  const p = new URLSearchParams(q);
+  for (const k of ["pay", "extra", "emMonths"]) if (p.has(k)) state[k] = Number(p.get(k));
+}
+
 function render() {
+  applyHashParams();
   const page = currentPage();
   document.querySelectorAll("#tabs a").forEach((a) =>
     a.classList.toggle("active", a.dataset.page === page));
@@ -40,11 +50,13 @@ function render() {
 function wire(page) {
   if (page === "overview" || page === "transactions") {
     document.querySelectorAll("[data-month]").forEach((b) => b.addEventListener("click", () => { state.month = b.dataset.month; render(); }));
+    document.querySelectorAll("[data-acct]").forEach((b) => b.addEventListener("click", () => { state.acct = b.dataset.acct; location.hash = "transactions"; }));
   }
   if (page === "transactions") {
     const q = document.getElementById("tx-q");
     q.addEventListener("input", () => { state.q = q.value; render(); const el = document.getElementById("tx-q"); el.focus(); el.setSelectionRange(el.value.length, el.value.length); });
     document.getElementById("tx-cat").addEventListener("change", (e) => { state.cat = e.target.value; render(); });
+    document.getElementById("tx-acct").addEventListener("change", (e) => { state.acct = e.target.value; render(); });
     document.getElementById("tx-sort").addEventListener("change", (e) => { state.sort = e.target.value; render(); });
     document.querySelectorAll("[data-del]").forEach((b) => b.addEventListener("click", () => {
       const [label, day, amt] = b.dataset.del.split("|");

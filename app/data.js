@@ -48,6 +48,7 @@ export const TRANSACTIONS = [
   [15, "Paycheck — Marta (school district)", "income", 735],
   [15, "Renter's insurance", "housing", -28],
   [15, "Home supplies — hardware store", "fun", -86],
+  [16, "Transfer to savings — emergency fund", "savings", -1150],
   [16, "Groceries — Market Basket", "groceries", -72],
   [16, "School supplies — art project", "kids", -36],
   [17, "Groceries — Corner store", "groceries", -22],
@@ -133,10 +134,10 @@ export const DEBTS = [
 ];
 
 export const ACCOUNTS = [
-  { name: "Checking", balance: 2184, note: "bills & daily spending" },
-  { name: "Savings", balance: 8450, note: "emergency fund" },
-  { name: "Credit card", balance: -3420, note: "21.49% APR — avalanche target" },
-  { name: "Cash", balance: 96, note: "in the kettle, literally" },
+  { id: "checking", name: "Checking", balance: 2184, note: "bills & daily spending" },
+  { id: "savings", name: "Savings", balance: 8450, note: "emergency fund" },
+  { id: "credit", name: "Credit card", balance: -3420, note: "21.49% APR — avalanche target" },
+  { id: "cash", name: "Cash", balance: 96, note: "in the kettle, literally" },
 ];
 
 export const SAMPLE_CSV = `day,label,category,amount
@@ -177,6 +178,8 @@ export function monthTransactions(month) {
     [5, "Paycheck — Diego (warehouse)", "income", Math.round(income * 0.415)],
   ];
   rows.push([15, "Paycheck — Marta (school district)", "income", income - rows[0][3] - rows[1][3]]);
+  const saved = income - Object.values(totals).reduce((a, b) => a + b, 0);
+  if (saved > 0) rows.push([16, "Transfer to savings — emergency fund", "savings", -saved]);
   let seed = month.charCodeAt(0) * 31 + month.charCodeAt(1);
   for (const cat of CATEGORIES) {
     const total = totals[cat.id] || 0;
@@ -192,3 +195,13 @@ export function monthTransactions(month) {
   }
   return rows.sort((a, b) => a[0] - b[0]);
 }
+
+// Every entry settles through one of the household's accounts, so the
+// ledger can be filtered per account — click an account on the overview
+// and the transactions page shows only what moved through it.
+export const ACCOUNT_OF = {
+  income: "checking", housing: "checking", utilities: "checking", kids: "checking",
+  groceries: "credit", transport: "credit", dining: "credit", health: "credit",
+  fun: "cash", savings: "savings",
+};
+export const accountOf = (cat) => ACCOUNT_OF[cat] || "checking";

@@ -5,16 +5,18 @@ export const fmt = (n) => "$" + Math.round(Math.abs(n)).toLocaleString("en-US");
 export const fmtSigned = (n) => (n < 0 ? "−" : "+") + fmt(n);
 
 export function totals(txs = TRANSACTIONS) {
-  let income = 0, spent = 0;
+  let income = 0, spent = 0, saved = 0;
   for (const [, , cat, amt] of txs) {
-    if (cat === "income") income += amt; else spent += -amt;
+    if (cat === "income") income += amt;
+    else if (cat === "savings") saved += -amt; // transfers to savings are kept, not spent
+    else spent += -amt;
   }
-  const left = income - spent;
+  const left = income - spent; // includes the amount already moved to savings
   const daysLeft = HOUSEHOLD.daysInMonth - HOUSEHOLD.today;
   const perDay = daysLeft > 0 ? left / daysLeft : left;
   const projected = (spent / HOUSEHOLD.today) * HOUSEHOLD.daysInMonth;
   const spare = income - projected;
-  return { income, spent, left, daysLeft, perDay, projected, spare };
+  return { income, spent, saved, left, daysLeft, perDay, projected, spare };
 }
 
 export function byCategory(txs = TRANSACTIONS) {
@@ -26,7 +28,7 @@ export function byCategory(txs = TRANSACTIONS) {
 
 export function dailySpend(txs = TRANSACTIONS) {
   const days = Array(HOUSEHOLD.daysInMonth).fill(0);
-  for (const [day, , cat, amt] of txs) if (cat !== "income") days[day - 1] += -amt;
+  for (const [day, , cat, amt] of txs) if (cat !== "income" && cat !== "savings") days[day - 1] += -amt;
   return days;
 }
 

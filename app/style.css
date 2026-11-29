@@ -257,7 +257,8 @@ main { gap: 10px; }
 
 /* v6: accounts strip, net worth, CSV import, recurring badges */
 .accounts { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
-.acct { background: var(--card); border: 1.5px solid var(--line); border-radius: 10px; padding: 7px 14px 5px; display: flex; flex-direction: column; }
+.acct { background: var(--card); border: 1.5px solid var(--line); border-radius: 10px; padding: 7px 14px 5px; display: flex; flex-direction: column; font: inherit; text-align: left; cursor: pointer; }
+button.acct:hover { border-color: var(--teal); }
 .acct span { font-size: 11px; text-transform: uppercase; letter-spacing: 0.7px; color: var(--muted); font-weight: 700; }
 .acct b { font-family: Georgia, serif; font-size: 21px; }
 .acct small { color: var(--muted); font-size: 11px; }
@@ -276,3 +277,8 @@ main { gap: 10px; }
 .acct b { font-size: 18px; line-height: 1.2; }
 .acct small { font-size: 10px; }
 .accounts { gap: 8px; }
+
+@media (max-width: 480px) {
+  .ledger th:nth-child(3), .ledger td:nth-child(3) { display: none; }
+  .ledger { font-size: 12px; }
+}
