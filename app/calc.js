@@ -1,180 +1,181 @@
-// Kettle & Coin money maths: every total, forecast and simulator result
-// is computed here from the records in data.js. No view does its own sums.
-import { CATEGORIES, MONTH, OCTOBER_TOTALS } from "./data.js";
+// Kettle & Coin — every number on screen is computed here from data.js.
+import { CATEGORIES, TRANSACTIONS, BILLS, GOALS, DEBTS, HISTORY, MONTHLY_CATS, HOUSEHOLD } from "./data.js";
 
-export const money = (n) =>
-  "$" + Math.round(n).toLocaleString("en-US");
-export const moneyExact = (n) =>
-  "$" + n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+export const fmt = (n) => "$" + Math.round(Math.abs(n)).toLocaleString("en-US");
+export const fmtSigned = (n) => (n < 0 ? "−" : "+") + fmt(n);
 
-export function totals(state) {
+export function totals(txs = TRANSACTIONS) {
   let income = 0, spent = 0;
-  for (const t of state.transactions) {
-    if (t.kind === "in") income += t.amount; else spent += t.amount;
+  for (const [, , cat, amt] of txs) {
+    if (cat === "income") income += amt; else spent += -amt;
   }
   const left = income - spent;
-  const daysLeft = MONTH.days - MONTH.today;
-  const savedToGoals = state.goals.reduce((s, g) => s + g.monthly, 0);
-  return {
-    income, spent, left, daysLeft,
-    safePerDay: daysLeft > 0 ? left / daysLeft : 0,
-    savingsRate: income > 0 ? Math.round((savedToGoals / income) * 100) : 0,
-  };
+  const daysLeft = HOUSEHOLD.daysInMonth - HOUSEHOLD.today;
+  const perDay = daysLeft > 0 ? left / daysLeft : left;
+  const projected = (spent / HOUSEHOLD.today) * HOUSEHOLD.daysInMonth;
+  const spare = income - projected;
+  return { income, spent, left, daysLeft, perDay, projected, spare };
 }
 
-export function spentByCategory(state) {
-  const out = {};
-  for (const c of CATEGORIES) out[c] = 0;
-  for (const t of state.transactions) {
-    if (t.kind === "out" && out[t.cat] !== undefined) out[t.cat] += t.amount;
-  }
-  return out;
+export function byCategory(txs = TRANSACTIONS) {
+  const map = {};
+  for (const c of CATEGORIES) map[c.id] = 0;
+  for (const [, , cat, amt] of txs) if (map[cat] !== undefined) map[cat] += -amt;
+  return CATEGORIES.map((c) => ({ ...c, spent: map[c.id] })).sort((a, b) => b.spent - a.spent);
 }
 
-export function budgetRows(state) {
-  const spent = spentByCategory(state);
-  const pace = MONTH.today / MONTH.days; // share of month elapsed
-  return CATEGORIES.map((cat) => {
-    const limit = state.budgets[cat] ?? 0;
-    const used = spent[cat];
-    return {
-      cat, limit, used,
-      left: limit - used,
-      pct: limit > 0 ? Math.round((used / limit) * 100) : 0,
-      over: used > limit,
-      hot: limit > 0 && used / limit > pace + 0.08 && cat !== "Housing",
-    };
-  }).sort((a, b) => b.pct - a.pct);
-}
-
-export function totalBudget(state) {
-  return CATEGORIES.reduce((s, c) => s + (state.budgets[c] ?? 0), 0);
-}
-
-// Spending per day of the month, for the heatmap calendar.
-export function dailySpend(state) {
-  const days = new Array(MONTH.days).fill(0);
-  for (const t of state.transactions) {
-    if (t.kind === "out" && t.day >= 1 && t.day <= MONTH.days) days[t.day - 1] += t.amount;
-  }
+export function dailySpend(txs = TRANSACTIONS) {
+  const days = Array(HOUSEHOLD.daysInMonth).fill(0);
+  for (const [day, , cat, amt] of txs) if (cat !== "income") days[day - 1] += -amt;
   return days;
 }
 
-// Month-end forecast at the current daily pace.
-export function forecast(state) {
-  const { income, spent } = totals(state);
-  const perDay = spent / MONTH.today;
-  const projectedSpend = perDay * MONTH.days;
-  return {
-    perDay,
-    projectedSpend,
-    projectedLeft: income - projectedSpend,
-    onTrack: income - projectedSpend >= 0,
-  };
-}
-
-// Cumulative spend by day vs an even-pace line, for the report chart.
-export function paceSeries(state) {
-  const days = dailySpend(state);
-  const budget = totalBudget(state);
+export function cumulative(txs = TRANSACTIONS) {
+  const daily = dailySpend(txs);
   let run = 0;
-  return days.map((d, i) => {
-    run += d;
-    return { day: i + 1, actual: run, even: (budget / MONTH.days) * (i + 1) };
-  });
+  return daily.map((d) => (run += d));
 }
 
-export function monthCompare(state) {
-  const spent = spentByCategory(state);
-  return CATEGORIES.map((cat) => ({
-    cat,
-    nov: spent[cat],
-    oct: OCTOBER_TOTALS[cat] ?? 0,
-    delta: spent[cat] - (OCTOBER_TOTALS[cat] ?? 0),
-  }));
+export function history() {
+  const t = totals();
+  return HISTORY.map(([m, inc, sp]) => [m, inc, m === "Nov" ? t.spent : sp]);
 }
 
-const NEEDS = ["Housing", "Groceries", "Transport", "Utilities", "Health", "Kids"];
-const WANTS = ["Dining", "Fun", "Subscriptions", "Other"];
-
-export function needsWantsSavings(state) {
-  const spent = spentByCategory(state);
-  const { income } = totals(state);
-  const sum = (list) => list.reduce((s, c) => s + spent[c], 0);
-  const needs = sum(NEEDS), wants = sum(WANTS);
-  const savings = Math.max(income - needs - wants, 0);
-  const pct = (n) => (income > 0 ? Math.round((n / income) * 100) : 0);
-  return { needs, wants, savings, needsPct: pct(needs), wantsPct: pct(wants), savingsPct: pct(savings) };
+// One month's full picture: November is live from the ledger, closed
+// months come from their recorded category totals.
+export function monthData(month, txs = TRANSACTIONS) {
+  if (month === "Nov") {
+    const t = totals(txs);
+    return { month, income: t.income, spent: t.spent, left: t.left, cats: byCategory(txs), live: true };
+  }
+  const [, income] = HISTORY.find(([m]) => m === month);
+  const cats = CATEGORIES.map((c) => ({ ...c, spent: MONTHLY_CATS[month][c.id] || 0 }))
+    .sort((a, b) => b.spent - a.spent);
+  const spent = cats.reduce((s, c) => s + c.spent, 0);
+  return { month, income, spent, left: income - spent, cats, live: false };
 }
 
-export function goalForecast(goal) {
-  const remaining = Math.max(goal.target - goal.saved, 0);
-  const months = goal.monthly > 0 ? Math.ceil(remaining / goal.monthly) : Infinity;
-  const finish = new Date(2026, 10 + months, 1); // Nov 2026 + months
-  const label = remaining === 0 ? "Reached" :
-    finish.toLocaleDateString("en-US", { month: "short", year: "numeric" });
-  return { remaining, months, label, pct: Math.min(100, Math.round((goal.saved / goal.target) * 100)) };
+export function incomeSources(txs = TRANSACTIONS) {
+  const map = {};
+  for (const [, label, cat, amt] of txs) {
+    if (cat !== "income") continue;
+    const key = label.replace(/^Paycheck — /, "");
+    map[key] = (map[key] || 0) + amt;
+  }
+  return Object.entries(map).map(([name, amount]) => ({ name, amount }));
 }
 
-// Avalanche payoff: minimums on everything, extra cash to the highest APR.
-export function debtPayoff(debts, extra) {
-  const sim = (extraCash) => {
-    const bal = debts.map((d) => ({ ...d }));
-    let months = 0, interest = 0;
-    while (bal.some((d) => d.balance > 0.005) && months < 600) {
-      months++;
-      let pool = extraCash;
-      for (const d of bal) {
-        if (d.balance <= 0) continue;
-        const i = d.balance * (d.apr / 100 / 12);
-        interest += i; d.balance += i;
-      }
-      const order = [...bal].sort((a, b) => b.apr - a.apr);
-      for (const d of order) {
-        if (d.balance <= 0) continue;
-        const pay = Math.min(d.balance, d.minimum + pool);
-        d.balance -= pay; pool -= Math.max(pay - d.minimum, 0);
-      }
+export function billsSummary() {
+  const paid = BILLS.filter((b) => b.paid);
+  const due = BILLS.filter((b) => !b.paid);
+  return {
+    paidTotal: paid.reduce((s, b) => s + b.amount, 0),
+    dueTotal: due.reduce((s, b) => s + b.amount, 0),
+    yearly: BILLS.reduce((s, b) => s + b.amount * 12, 0),
+    next: due.slice().sort((a, b) => a.due - b.due),
+  };
+}
+
+export function goalForecast(g) {
+  const remaining = g.target - g.saved;
+  const months = Math.ceil(remaining / g.monthly);
+  const d = new Date(2026, 10 + months, 1); // November 2026 + months
+  const label = d.toLocaleString("en-US", { month: "long", year: "numeric" });
+  return { remaining, months, label, pct: Math.min(100, (g.saved / g.target) * 100) };
+}
+
+export function savingsRate() {
+  const t = totals();
+  const monthly = GOALS.reduce((s, g) => s + g.monthly, 0);
+  return { monthly, rate: (monthly / t.income) * 100 };
+}
+
+// Avalanche: pay minimums everywhere, throw every spare dollar at the
+// highest-APR balance. Returns months to debt-free + total interest.
+export function avalanche(extra) {
+  const debts = DEBTS.map((d) => ({ ...d }));
+  let interest = 0, months = 0;
+  const monthlyBudget = debts.reduce((s, d) => s + d.min, 0) + extra;
+  while (debts.some((d) => d.balance > 0.005) && months < 600) {
+    months++;
+    let cash = monthlyBudget;
+    for (const d of debts) {
+      if (d.balance <= 0) continue;
+      const i = (d.balance * d.apr) / 1200;
+      interest += i; d.balance += i;
     }
-    return { months, interest };
-  };
-  const withExtra = sim(extra);
-  const minimumsOnly = sim(0);
-  const free = new Date(2026, 10 + withExtra.months, 1);
-  return {
-    months: withExtra.months,
-    interest: withExtra.interest,
-    interestSaved: Math.max(minimumsOnly.interest - withExtra.interest, 0),
-    monthsSaved: Math.max(minimumsOnly.months - withExtra.months, 0),
-    debtFreeLabel: free.toLocaleDateString("en-US", { month: "long", year: "numeric" }),
-  };
+    for (const d of debts) {
+      if (d.balance <= 0) continue;
+      const pay = Math.min(d.min, d.balance, cash);
+      d.balance -= pay; cash -= pay;
+    }
+    debts.sort((a, b) => b.apr - a.apr);
+    for (const d of debts) {
+      if (d.balance <= 0 || cash <= 0) continue;
+      const pay = Math.min(d.balance, cash);
+      d.balance -= pay; cash -= pay;
+    }
+  }
+  const d = new Date(2026, 10 + months, 1);
+  return { months, interest, label: d.toLocaleString("en-US", { month: "long", year: "numeric" }) };
 }
 
-export function billsSummary(state) {
-  const monthly = state.bills.reduce((s, b) => s + b.amount, 0);
-  const paid = state.bills.filter((b) => b.paid);
-  const due = state.bills.filter((b) => !b.paid);
-  return {
-    monthly, yearly: monthly * 12,
-    paidCount: paid.length, totalCount: state.bills.length,
-    dueAmount: due.reduce((s, b) => s + b.amount, 0),
-    due,
-  };
+export function emergencyTarget(months) {
+  const t = totals();
+  const essentials = byCategory()
+    .filter((c) => ["housing", "groceries", "utilities", "transport", "health"].includes(c.id))
+    .reduce((s, c) => s + c.spent, 0);
+  const have = GOALS[0].saved;
+  const target = essentials * months;
+  const gap = Math.max(0, target - have);
+  const atCurrent = Math.ceil(gap / GOALS[0].monthly);
+  return { essentials, target, have, gap, atCurrent, income: t.income };
 }
 
-// Computed saving tips that name the household's own figures.
-export function savingTips(state) {
-  const rows = budgetRows(state);
-  const tips = [];
-  const over = rows.find((r) => r.over);
-  if (over) tips.push(`${over.cat} is ${money(over.used - over.limit)} over its ${money(over.limit)} budget — trim ${money((over.used - over.limit) / Math.max(MONTH.days - MONTH.today, 1))} a day to land on target.`);
-  const hot = rows.find((r) => r.hot && !r.over);
-  if (hot) tips.push(`${hot.cat} has used ${hot.pct}% of its budget with ${MONTH.days - MONTH.today} days to go — a slower week keeps it inside the line.`);
-  const cmp = monthCompare(state).sort((a, b) => b.delta - a.delta)[0];
-  if (cmp && cmp.delta > 40) tips.push(`${cmp.cat} is up ${money(cmp.delta)} on October — the biggest rise this month.`);
-  const f = forecast(state);
-  tips.push(f.onTrack
-    ? `At the current pace you end November with about ${money(f.projectedLeft)} spare — consider moving it to the emergency fund.`
-    : `At the current pace November overshoots income by about ${money(-f.projectedLeft)} — the planner page shows where to pull back.`);
-  return tips.slice(0, 3);
+export function tips() {
+  const cats = byCategory();
+  const t = totals();
+  const out = [];
+  const dining = cats.find((c) => c.id === "dining");
+  const groc = cats.find((c) => c.id === "groceries");
+  const bills = billsSummary();
+  out.push(`Dining out is ${fmt(dining.spent)} so far — cooking two of those meals at home saves about ${fmt(dining.spent * 0.35)} a month.`);
+  out.push(`Groceries run ${fmt(groc.spent)} across ${TRANSACTIONS.filter((x) => x[2] === "groceries").length} shops. One weekly list-based shop usually trims 10–15% — about ${fmt(groc.spent * 0.12)} here.`);
+  out.push(`Subscriptions and fixed bills total ${fmt(bills.yearly)} a year. Reviewing the ${BILLS.length} recurring bills once a quarter is the cheapest raise there is.`);
+  out.push(`At today's pace the month ends with ${fmt(t.spare)} spare. Moving half of it to the emergency fund on payday builds the cushion ${Math.max(1, Math.round(t.spare / 2 / 100))}× faster.`);
+  return out;
+}
+
+// Net worth: starting cushion plus each month's kept money.
+export function netWorth() {
+  let run = 5200;
+  return history().map(([m, inc, sp]) => [m, (run += inc - sp)]);
+}
+
+// Entries that repeat every month (bills, subscriptions, passes).
+export function recurringLabels(txs = TRANSACTIONS) {
+  const billNames = new Set(BILLS.map((b) => b.name.split(" — ")[0].toLowerCase()));
+  const tags = new Set();
+  for (const [, label] of txs) {
+    const head = label.split(" — ")[0].toLowerCase();
+    if (billNames.has(head) || /streaming|insurance|pass|subscription/i.test(label)) tags.add(label);
+  }
+  return tags;
+}
+
+// Parse "day,label,category,amount" rows (header optional) into ledger rows.
+export function parseCSV(text) {
+  const valid = new Set(["income", ...CATEGORIES.map((c) => c.id)]);
+  const out = [];
+  for (const line of text.split(/\r?\n/)) {
+    const parts = line.split(",").map((s) => s.trim());
+    if (parts.length < 4 || parts[0] === "day") continue;
+    const day = Math.min(30, Math.max(1, Number(parts[0]) || 24));
+    const label = parts[1];
+    const cat = valid.has(parts[2]) ? parts[2] : "fun";
+    const amt = Number(parts[3]);
+    if (!label || !amt) continue;
+    out.push([day, label, cat, cat === "income" ? Math.abs(amt) : -Math.abs(amt)]);
+  }
+  return out;
 }

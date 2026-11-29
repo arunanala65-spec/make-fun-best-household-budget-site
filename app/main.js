@@ -1,110 +1,103 @@
-// Kettle & Coin entry point: hash routing, live state and control wiring.
-// Everything runs client-side from static files; state persists on-device.
-import { freshState } from "./data.js";
-import {
-  dashboardView, transactionsView, budgetsView, billsView, goalsView,
-  plannerView, reportView,
-} from "./views.js";
+// Kettle & Coin — page routing + every control wired to the ledger state.
+import { TRANSACTIONS, BILLS } from "./data.js";
+import { parseCSV } from "./calc.js";
+import * as V from "./views.js";
 
-const STORAGE_KEY = "kettle-coin-v3";
-const app = document.getElementById("app");
-
-let state = loadState();
-const ui = { query: "", cat: "All", sort: "day-desc" };
-
-function loadState() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return JSON.parse(raw);
-  } catch { /* first visit or storage unavailable */ }
-  return freshState();
-}
-
-function saveState() {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch { /* ignore */ }
-}
-
-const ROUTES = {
-  "": { nav: "dashboard", view: () => dashboardView(state) },
-  "/": { nav: "dashboard", view: () => dashboardView(state) },
-  "/transactions": { nav: "transactions", view: () => transactionsView(state, ui) },
-  "/budgets": { nav: "budgets", view: () => budgetsView(state) },
-  "/bills": { nav: "bills", view: () => billsView(state) },
-  "/goals": { nav: "goals", view: () => goalsView(state) },
-  "/planner": { nav: "planner", view: () => plannerView(state) },
-  "/report": { nav: "report", view: () => reportView(state) },
+const state = {
+  txs: TRANSACTIONS.map((t) => [...t]),
+  budgets: {},
+  paid: BILLS.map((b) => b.paid),
+  topups: {},
+  q: "", cat: "all", sort: "date-desc",
+  pay: 2980, extra: 150, emMonths: 6, month: "Nov",
 };
 
+const pages = {
+  overview: V.viewOverview,
+  transactions: V.viewTransactions,
+  budgets: V.viewBudgets,
+  bills: V.viewBills,
+  goals: V.viewGoals,
+  planner: V.viewPlanner,
+  report: V.viewReport,
+};
+
+const app = document.getElementById("app");
+
+function currentPage() {
+  const h = location.hash.replace("#", "");
+  return pages[h] ? h : "overview";
+}
+
 function render() {
-  const route = ROUTES[location.hash.replace(/^#/, "")] ?? ROUTES["/"];
-  app.innerHTML = route.view();
-  document.querySelectorAll("[data-nav]").forEach((a) =>
-    a.classList.toggle("active", a.dataset.nav === route.nav));
-  wire();
+  const page = currentPage();
+  document.querySelectorAll("#tabs a").forEach((a) =>
+    a.classList.toggle("active", a.dataset.page === page));
+  app.innerHTML = pages[page](state);
+  wire(page);
 }
 
-function refresh() { saveState(); render(); }
-
-function wire() {
-  app.querySelectorAll("[data-bind]").forEach((el) => {
-    el.addEventListener("input", () => { ui[el.dataset.bind] = el.value; render(); restoreFocus(el); });
-    el.addEventListener("change", () => { ui[el.dataset.bind] = el.value; render(); });
-  });
-  app.querySelectorAll("[data-action]").forEach((el) => {
-    const action = el.dataset.action;
-    if (el.tagName === "INPUT") {
-      el.addEventListener("input", () => handleInput(el, action));
-      el.addEventListener("change", () => handleInput(el, action));
-    } else {
-      el.addEventListener("click", () => handleClick(el, action));
-    }
-  });
-  const form = app.querySelector("#add-tx");
-  if (form) form.addEventListener("submit", (e) => {
-    e.preventDefault();
-    const desc = form.querySelector("#tx-desc").value.trim();
-    const cat = form.querySelector("#tx-cat").value;
-    const amount = Number(form.querySelector("#tx-amount").value);
-    const day = Number(form.querySelector("#tx-day").value);
-    if (!desc || !(amount > 0) || !(day >= 1)) return;
-    state.transactions.push({ id: "t" + Date.now(), day, desc, cat, amount, kind: "out" });
-    refresh();
-  });
-}
-
-function restoreFocus(el) {
-  const again = app.querySelector(`[data-bind="${el.dataset.bind}"]`);
-  if (again && el.type === "search") {
-    again.focus();
-    again.setSelectionRange(again.value.length, again.value.length);
+function wire(page) {
+  if (page === "overview" || page === "transactions") {
+    document.querySelectorAll("[data-month]").forEach((b) => b.addEventListener("click", () => { state.month = b.dataset.month; render(); }));
   }
-}
-
-function handleInput(el, action) {
-  const v = Number(el.value);
-  if (Number.isNaN(v)) return;
-  if (action === "budget-range" || action === "budget-number") {
-    state.budgets[el.dataset.cat] = v;
-  } else if (action === "goal-range" || action === "goal-number") {
-    const g = state.goals.find((x) => x.id === el.dataset.id);
-    if (g) g.monthly = v;
-  } else if (action === "extra-range" || action === "extra-number") {
-    state.extraPayment = v;
-  } else if (action === "bill-paid") {
-    const b = state.bills.find((x) => x.id === el.dataset.id);
-    if (b) b.paid = el.checked;
+  if (page === "transactions") {
+    const q = document.getElementById("tx-q");
+    q.addEventListener("input", () => { state.q = q.value; render(); const el = document.getElementById("tx-q"); el.focus(); el.setSelectionRange(el.value.length, el.value.length); });
+    document.getElementById("tx-cat").addEventListener("change", (e) => { state.cat = e.target.value; render(); });
+    document.getElementById("tx-sort").addEventListener("change", (e) => { state.sort = e.target.value; render(); });
+    document.querySelectorAll("[data-del]").forEach((b) => b.addEventListener("click", () => {
+      const [label, day, amt] = b.dataset.del.split("|");
+      const i = state.txs.findIndex((t) => t[1] === label && String(t[0]) === day && String(t[3]) === amt);
+      if (i >= 0) state.txs.splice(i, 1);
+      render();
+    }));
+    document.getElementById("add-btn").addEventListener("click", () => {
+      const label = document.getElementById("add-label").value.trim();
+      const cat = document.getElementById("add-cat").value;
+      const amt = Math.abs(Number(document.getElementById("add-amt").value));
+      const day = Math.min(30, Math.max(1, Number(document.getElementById("add-day").value) || 24));
+      if (!label || !amt) return;
+      state.txs.push([day, label, cat, cat === "income" ? amt : -amt]);
+      state.txs.sort((a, b) => a[0] - b[0]);
+      render();
+    });
+    const doImport = (text) => {
+      const rows = parseCSV(text);
+      if (!rows.length) { document.getElementById("csv-msg").textContent = "No valid rows found."; return; }
+      state.txs.push(...rows);
+      state.txs.sort((a, b) => a[0] - b[0]);
+      render();
+    };
+    document.getElementById("csv-import").addEventListener("click", () => doImport(document.getElementById("csv-text").value));
+    document.getElementById("csv-file").addEventListener("change", async (e) => {
+      const f = e.target.files[0];
+      if (f) doImport(await f.text());
+    });
   }
-  refresh();
-}
-
-function handleClick(el, action) {
-  if (action === "delete-tx") {
-    state.transactions = state.transactions.filter((x) => x.id !== el.dataset.id);
-  } else if (action === "goal-topup") {
-    const g = state.goals.find((x) => x.id === el.dataset.id);
-    if (g) g.saved += Number(el.dataset.amount);
+  if (page === "budgets") {
+    document.querySelectorAll("[data-budget]").forEach((r) => r.addEventListener("input", () => { state.budgets[r.dataset.budget] = Number(r.value); render(); }));
+    document.querySelectorAll("[data-budget-num]").forEach((n) => n.addEventListener("change", () => { state.budgets[n.dataset.budgetNum] = Number(n.value); render(); }));
   }
-  refresh();
+  if (page === "bills") {
+    document.querySelectorAll("[data-bill]").forEach((b) => b.addEventListener("click", () => {
+      const i = Number(b.dataset.bill);
+      state.paid[i] = !state.paid[i];
+      render();
+    }));
+  }
+  if (page === "goals") {
+    document.querySelectorAll("[data-topup]").forEach((b) => b.addEventListener("click", () => {
+      const [i, amt] = b.dataset.topup.split("|");
+      state.topups[i] = (state.topups[i] || 0) + Number(amt);
+      render();
+    }));
+  }
+  if (page === "planner") {
+    document.getElementById("extra").addEventListener("input", (e) => { state.extra = Number(e.target.value); render(); });
+    document.getElementById("pay").addEventListener("change", (e) => { state.pay = Number(e.target.value) || 0; render(); });
+    document.getElementById("em-months").addEventListener("input", (e) => { state.emMonths = Number(e.target.value); render(); });
+  }
 }
 
 window.addEventListener("hashchange", render);
