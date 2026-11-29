@@ -1,7 +1,12 @@
 // Kettle & Coin — every number on screen is computed here from data.js.
 import { CATEGORIES, TRANSACTIONS, BILLS, GOALS, DEBTS, HISTORY, MONTHLY_CATS, HOUSEHOLD } from "./data.js";
 
-export const fmt = (n) => "$" + Math.round(Math.abs(n)).toLocaleString("en-US");
+// Display currency: every figure on the site converts through here.
+// Switch with ?cur=IDR or ?cur=EUR in the address bar (USD is home).
+export const CURRENCIES = { USD: { symbol: "$", rate: 1 }, EUR: { symbol: "€", rate: 0.92 }, IDR: { symbol: "Rp ", rate: 16000 } };
+let cur = CURRENCIES.USD;
+export function setCurrency(code) { if (CURRENCIES[code]) cur = CURRENCIES[code]; }
+export const fmt = (n) => cur.symbol + Math.round(Math.abs(n) * cur.rate).toLocaleString("en-US");
 export const fmtSigned = (n) => (n < 0 ? "−" : "+") + fmt(n);
 
 export function totals(txs = TRANSACTIONS) {

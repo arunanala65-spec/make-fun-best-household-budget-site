@@ -1,6 +1,6 @@
 // Kettle & Coin — page routing + every control wired to the ledger state.
 import { TRANSACTIONS, BILLS } from "./data.js";
-import { parseCSV } from "./calc.js";
+import { parseCSV, setCurrency } from "./calc.js";
 import * as V from "./views.js";
 
 const state = {
@@ -36,6 +36,13 @@ function applyHashParams() {
   if (!q) return;
   const p = new URLSearchParams(q);
   for (const k of ["pay", "extra", "emMonths"]) if (p.has(k)) state[k] = Number(p.get(k));
+  if (p.has("cur")) setCurrency(p.get("cur"));
+  // ?add=25|Groceries — Market Basket|groceries|-64 lands a shared entry
+  // straight in the ledger, so a link can carry "I just spent this".
+  if (p.has("add") && !state._added) {
+    const [day, label, cat, amt] = p.get("add").split("|");
+    if (label && cat && amt) { state.txs.push([Number(day) || 24, label, cat, Number(amt)]); state._added = true; }
+  }
 }
 
 function render() {
