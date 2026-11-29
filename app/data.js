@@ -1,122 +1,122 @@
-// Seed household data for Kettle & Coin. Every figure on the site is computed
-// from these records, so editing a budget, bill or goal reflows all totals.
+// Kettle & Coin seed records: one household, one month (November 2026).
+// Every figure on every page is computed from these records, so the
+// overview, ledger, budgets, bills, goals, planner and report always agree.
 
-export const HOUSEHOLD = {
-  name: "The Alvarez household",
-  members: "Marta & Daniel Alvarez, two kids (9 and 6)",
-  monthLabel: "November 2026",
-  previousMonthLabel: "October 2026",
-  dayOfMonth: 24,
-  daysInMonth: 30,
-  currency: "USD",
-};
+export const MONTH = { name: "November 2026", days: 30, today: 24 };
+export const HOUSEHOLD = "The Alvarez household";
 
-// kind: needs / wants / savings — used by the 50/30/20 check and the planner.
 export const CATEGORIES = [
-  { id: "housing", name: "Housing", kind: "needs", budget: 1850, color: "#0e4f45" },
-  { id: "groceries", name: "Groceries", kind: "needs", budget: 1150, color: "#17806f" },
-  { id: "utilities", name: "Utilities & phones", kind: "needs", budget: 340, color: "#3d9b8a" },
-  { id: "transport", name: "Transport", kind: "needs", budget: 400, color: "#7fb8a4" },
-  { id: "health", name: "Health", kind: "needs", budget: 220, color: "#a8c8b8" },
-  { id: "kids", name: "Kids & school", kind: "needs", budget: 300, color: "#5b8e7d" },
-  { id: "dining", name: "Dining out", kind: "wants", budget: 240, color: "#e09a2b" },
-  { id: "fun", name: "Fun & streaming", kind: "wants", budget: 150, color: "#eec27a" },
-  { id: "shopping", name: "Shopping", kind: "wants", budget: 280, color: "#c97b3f" },
-  { id: "savings", name: "Savings & investing", kind: "savings", budget: 650, color: "#8a6d3b" },
+  "Housing", "Groceries", "Transport", "Utilities", "Dining",
+  "Health", "Kids", "Fun", "Subscriptions", "Other",
 ];
 
-// amount > 0 is money in, amount < 0 is money out. Dates are November 2026.
-export const TRANSACTIONS = [
-  { id: "t01", date: "2026-11-01", label: "Rent — Maple Street apartment", category: "housing", amount: -1750 },
-  { id: "t02", date: "2026-11-01", label: "Daniel's paycheck (Northwind Logistics)", category: "income", amount: 2980 },
-  { id: "t03", date: "2026-11-02", label: "Weekly groceries — Market Basket", category: "groceries", amount: -168.42 },
-  { id: "t04", date: "2026-11-02", label: "Electricity bill", category: "utilities", amount: -96.18 },
-  { id: "t05", date: "2026-11-03", label: "Fuel — two cars", category: "transport", amount: -74.5 },
-  { id: "t06", date: "2026-11-03", label: "School lunch accounts top-up", category: "kids", amount: -60 },
-  { id: "t07", date: "2026-11-04", label: "Marta's paycheck (City Clinic)", category: "income", amount: 2415 },
-  { id: "t08", date: "2026-11-04", label: "Coffee & pastries with neighbours", category: "dining", amount: -28.6 },
-  { id: "t09", date: "2026-11-05", label: "Groceries — Aldi run", category: "groceries", amount: -132.77 },
-  { id: "t10", date: "2026-11-05", label: "Internet + mobile phones", category: "utilities", amount: -118.99 },
-  { id: "t11", date: "2026-11-06", label: "Pharmacy — prescriptions", category: "health", amount: -42.35 },
-  { id: "t12", date: "2026-11-06", label: "Streaming bundle (video + music)", category: "fun", amount: -31.98 },
-  { id: "t13", date: "2026-11-07", label: "Kids' winter boots (two pairs)", category: "kids", amount: -89.98 },
-  { id: "t14", date: "2026-11-08", label: "Groceries — farmers market", category: "groceries", amount: -96.2 },
-  { id: "t15", date: "2026-11-08", label: "Family pizza night", category: "dining", amount: -54.3 },
-  { id: "t16", date: "2026-11-09", label: "Car insurance (monthly)", category: "transport", amount: -142 },
-  { id: "t17", date: "2026-11-10", label: "Transfer to emergency fund", category: "savings", amount: -400 },
-  { id: "t18", date: "2026-11-10", label: "Freelance design work (Marta)", category: "income", amount: 620 },
-  { id: "t19", date: "2026-11-11", label: "Groceries — Market Basket", category: "groceries", amount: -151.06 },
-  { id: "t20", date: "2026-11-11", label: "Dentist copay — Sofia", category: "health", amount: -65 },
-  { id: "t21", date: "2026-11-12", label: "Bus passes (monthly)", category: "transport", amount: -88 },
-  { id: "t22", date: "2026-11-12", label: "Birthday gift for Grandma Rosa", category: "shopping", amount: -45 },
-  { id: "t23", date: "2026-11-13", label: "Water & trash service", category: "utilities", amount: -57.44 },
-  { id: "t24", date: "2026-11-14", label: "Groceries — bulk staples", category: "groceries", amount: -118.63 },
-  { id: "t25", date: "2026-11-14", label: "Cinema tickets (family of four)", category: "fun", amount: -48 },
-  { id: "t27", date: "2026-11-15", label: "Roth IRA contribution", category: "savings", amount: -250 },
-  { id: "t28", date: "2026-11-16", label: "After-school club fees", category: "kids", amount: -75 },
-  { id: "t29", date: "2026-11-17", label: "Groceries — Market Basket", category: "groceries", amount: -143.88 },
-  { id: "t30", date: "2026-11-17", label: "Household supplies & cleaning", category: "shopping", amount: -52.19 },
-  { id: "t32", date: "2026-11-18", label: "Takeaway noodles (busy Wednesday)", category: "dining", amount: -39.75 },
-  { id: "t33", date: "2026-11-19", label: "Groceries — Aldi run", category: "groceries", amount: -121.34 },
-  { id: "t34", date: "2026-11-19", label: "Gym memberships (two adults)", category: "health", amount: -58 },
-  { id: "t35", date: "2026-11-20", label: "School book fair", category: "kids", amount: -34.5 },
-  { id: "t36", date: "2026-11-20", label: "New kettle (the old one gave up)", category: "shopping", amount: -39.99 },
-  { id: "t37", date: "2026-11-21", label: "Groceries — farmers market", category: "groceries", amount: -88.47 },
-  { id: "t38", date: "2026-11-21", label: "Board-game night snacks", category: "fun", amount: -22.4 },
-  { id: "t39", date: "2026-11-22", label: "Fuel — weekend trip to see family", category: "transport", amount: -66.2 },
-  { id: "t40", date: "2026-11-22", label: "Sunday lunch out with family", category: "dining", amount: -72.85 },
-  { id: "t41", date: "2026-11-23", label: "Groceries — Market Basket", category: "groceries", amount: -136.52 },
-  { id: "t42", date: "2026-11-23", label: "Child benefit payment", category: "income", amount: 340 },
-  { id: "t43", date: "2026-11-24", label: "Vitamins & first-aid restock", category: "health", amount: -27.8 },
-  { id: "t44", date: "2026-11-24", label: "Winter coats — clearance rack", category: "shopping", amount: -118 },
-];
-
-export const BILLS = [
-  { id: "b1", name: "Rent — Maple Street apartment", amount: 1750, dueDay: 1, category: "housing", autopay: true, paid: true },
-  { id: "b2", name: "Electricity", amount: 96.18, dueDay: 2, category: "utilities", autopay: true, paid: true },
-  { id: "b3", name: "Internet + mobile phones", amount: 118.99, dueDay: 5, category: "utilities", autopay: true, paid: true },
-  { id: "b4", name: "Car insurance", amount: 142, dueDay: 9, category: "transport", autopay: true, paid: true },
-  { id: "b5", name: "Water & trash service", amount: 57.44, dueDay: 13, category: "utilities", autopay: false, paid: true },
-  { id: "b6", name: "Streaming bundle (video + music)", amount: 31.98, dueDay: 6, category: "fun", autopay: true, paid: true },
-  { id: "b7", name: "Gym memberships (two adults)", amount: 58, dueDay: 19, category: "health", autopay: true, paid: true },
-  { id: "b8", name: "Bus passes", amount: 88, dueDay: 12, category: "transport", autopay: false, paid: true },
-  { id: "b9", name: "Home contents insurance", amount: 41.5, dueDay: 27, category: "housing", autopay: true, paid: false },
-  { id: "b10", name: "Cloud photo storage (family plan)", amount: 9.99, dueDay: 28, category: "fun", autopay: true, paid: false },
-  { id: "b11", name: "Kids' music lessons (December term)", amount: 120, dueDay: 30, category: "kids", autopay: false, paid: false },
-];
-
-export const GOALS = [
-  { id: "g1", name: "Emergency fund (3 months of essentials)", target: 12800, saved: 5650, monthly: 400, note: "Covers rent, food and bills if a paycheck is late." },
-  { id: "g2", name: "Summer holiday — lake cabin week", target: 2400, saved: 1320, monthly: 180, note: "Cabin deposit due in March; driving, so no flights to book." },
-  { id: "g3", name: "Car repair & new tyres", target: 1100, saved: 640, monthly: 120, note: "The hatchback needs tyres before winter really bites." },
-  { id: "g4", name: "Kids' school fund (next year)", target: 3000, saved: 980, monthly: 150, note: "Uniforms, trips and the endless stationery list." },
-];
-
-export const DEBTS = [
-  { id: "d1", name: "Store credit card", balance: 2340, apr: 24.99, minimum: 58 },
-  { id: "d2", name: "Personal loan (kitchen refit)", balance: 4800, apr: 11.4, minimum: 112 },
-];
-
-// October 2026 spending per category, for the monthly report comparison.
-export const PREVIOUS_MONTH = {
-  housing: 1750, groceries: 842.1, utilities: 301.77, transport: 356.4, health: 214.9,
-  kids: 301.25, dining: 268.4, fun: 172.6, shopping: 341.8, savings: 600,
+export const CATEGORY_COLORS = {
+  Housing: "#0b4f42", Groceries: "#e07a3f", Transport: "#3f7fbf",
+  Utilities: "#8a6fd6", Dining: "#d6507a", Health: "#3aa97c",
+  Kids: "#e0b13f", Fun: "#5fb3b0", Subscriptions: "#9a9a92", Other: "#c96f4a",
 };
 
-export const CATEGORY_BY_ID = Object.fromEntries(CATEGORIES.map((c) => [c.id, c]));
+// kind: "in" money received, "out" money spent. day: day of November.
+const T = (id, day, desc, cat, amount, kind = "out") => ({ id, day, desc, cat, amount, kind });
 
-export function categoryName(id) {
-  if (id === "income") return "Income";
-  return CATEGORY_BY_ID[id]?.name ?? id;
-}
+export const SEED_TRANSACTIONS = [
+  T("t01", 1, "Marta — monthly salary", "Income", 2850, "in"),
+  T("t02", 1, "Rent — Maple Street flat", "Housing", 1650),
+  T("t03", 2, "Groceries — FreshMart weekly shop", "Groceries", 186.4),
+  T("t04", 2, "Bus passes (family)", "Transport", 96),
+  T("t05", 3, "Coffee beans & bakery", "Dining", 24.5),
+  T("t06", 4, "Groceries — market vegetables", "Groceries", 74.2),
+  T("t07", 5, "Internet — fibre 300", "Utilities", 79),
+  T("t08", 5, "Fuel — car", "Transport", 68.3),
+  T("t09", 6, "Kids — school lunch top-up", "Kids", 60),
+  T("t10", 7, "Groceries — FreshMart weekly shop", "Groceries", 178.5),
+  T("t11", 7, "Cinema — family tickets", "Fun", 42),
+  T("t12", 8, "Leo — freelance invoice #41", "Income", 420, "in"),
+  T("t13", 8, "Pharmacy — prescriptions", "Health", 64.2),
+  T("t14", 9, "Streaming bundle", "Subscriptions", 27),
+  T("t15", 9, "Groceries — pantry staples", "Groceries", 58.9),
+  T("t16", 10, "Home insurance", "Housing", 210),
+  T("t17", 10, "Takeaway — noodle night", "Dining", 46.8),
+  T("t18", 11, "Groceries — FreshMart weekly shop", "Groceries", 193.1),
+  T("t19", 11, "Car repair — brake pads", "Transport", 240),
+  T("t20", 12, "Electricity bill", "Utilities", 148),
+  T("t21", 12, "Kids — winter shoes", "Kids", 58),
+  T("t22", 13, "Groceries — market & dairy", "Groceries", 96.4),
+  T("t23", 13, "Board game — family night", "Fun", 30),
+  T("t24", 14, "Restaurant — anniversary dinner", "Dining", 118),
+  T("t25", 15, "Marta — monthly salary", "Income", 2850, "in"),
+  T("t26", 15, "Gym memberships (2)", "Health", 45),
+  T("t27", 16, "Groceries — FreshMart weekly shop", "Groceries", 186.2),
+  T("t28", 16, "Fuel — car", "Transport", 71.9),
+  T("t29", 17, "Household supplies", "Other", 88.35),
+  T("t30", 18, "Water bill", "Utilities", 62),
+  T("t31", 18, "Kids — school trip deposit", "Kids", 85),
+  T("t32", 19, "Groceries — bakery & fruit", "Groceries", 64.7),
+  T("t33", 19, "Dentist — check-up", "Health", 120),
+  T("t34", 20, "Leo — freelance invoice #42", "Income", 235, "in"),
+  T("t35", 20, "Groceries — FreshMart weekly shop", "Groceries", 164.1),
+  T("t36", 21, "Birthday gift — Grandma Rosa", "Other", 75),
+  T("t37", 21, "Music app + cloud storage", "Subscriptions", 29),
+  T("t38", 22, "Phone bills (2 lines)", "Utilities", 95),
+  T("t39", 22, "Groceries — Sunday market", "Groceries", 81.6),
+  T("t40", 23, "Kids — books & stationery", "Kids", 34),
+  T("t41", 23, "Coffee with friends", "Dining", 18.4),
+  T("t42", 24, "Groceries — midweek top-up", "Groceries", 49.3),
+  T("t43", 24, "Parking — city centre", "Transport", 14),
+  T("t44", 24, "Fun — puzzle & craft kit", "Fun", 22.5),
+];
+
+export const SEED_BUDGETS = {
+  Housing: 1900, Groceries: 1150, Transport: 650, Utilities: 420,
+  Dining: 320, Health: 260, Kids: 300, Fun: 180, Subscriptions: 80, Other: 220,
+};
+
+// October 2026 totals per category, for the month-versus-month report.
+export const OCTOBER_TOTALS = {
+  Housing: 1860, Groceries: 1089, Transport: 402, Utilities: 371,
+  Dining: 342, Health: 196, Kids: 268, Fun: 154, Subscriptions: 56, Other: 191,
+};
+
+const B = (id, name, amount, due, paid, autopay) => ({ id, name, amount, due, paid, autopay });
+
+export const SEED_BILLS = [
+  B("b01", "Rent — Maple Street flat", 1650, 1, true, true),
+  B("b02", "Internet — fibre 300", 79, 5, true, true),
+  B("b03", "Streaming bundle", 27, 9, true, true),
+  B("b04", "Home insurance", 210, 10, true, true),
+  B("b05", "Electricity", 148, 12, true, false),
+  B("b06", "Gym memberships (2)", 45, 15, true, true),
+  B("b07", "Water", 62, 18, true, false),
+  B("b08", "Phone bills (2 lines)", 95, 22, true, true),
+  B("b09", "Childcare — after school", 480, 26, false, false),
+  B("b10", "Car loan", 315, 28, false, true),
+  B("b11", "Credit card minimum", 85, 30, false, false),
+];
+
+const G = (id, name, target, saved, monthly) => ({ id, name, target, saved, monthly });
+
+export const SEED_GOALS = [
+  G("g01", "Emergency fund", 12800, 7400, 350),
+  G("g02", "Summer holiday", 2400, 1650, 150),
+  G("g03", "New laptop", 1600, 480, 120),
+  G("g04", "Home deposit", 30000, 9200, 500),
+];
+
+const D = (id, name, balance, apr, minimum) => ({ id, name, balance, apr, minimum });
+
+export const SEED_DEBTS = [
+  D("d01", "Credit card", 2140, 22.9, 64),
+  D("d02", "Store card", 640, 26.9, 25),
+  D("d03", "Personal loan", 3800, 11.5, 96),
+];
 
 export function freshState() {
   return {
-    categories: CATEGORIES.map((c) => ({ ...c })),
-    transactions: TRANSACTIONS.map((t) => ({ ...t })),
-    bills: BILLS.map((b) => ({ ...b })),
-    goals: GOALS.map((g) => ({ ...g })),
-    debts: DEBTS.map((d) => ({ ...d })),
-    nextTx: 100,
+    transactions: SEED_TRANSACTIONS.map((t) => ({ ...t })),
+    budgets: { ...SEED_BUDGETS },
+    bills: SEED_BILLS.map((b) => ({ ...b })),
+    goals: SEED_GOALS.map((g) => ({ ...g })),
+    debts: SEED_DEBTS.map((d) => ({ ...d })),
+    extraPayment: 250,
   };
 }
