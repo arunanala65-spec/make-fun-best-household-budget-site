@@ -1,61 +1,34 @@
-// Tiny static server for previewing app/ locally (Node 22, no dependencies).
-// Usage: node serve.ts [--port 8080]
-
-import { createReadStream, statSync } from "node:fs";
+// Tiny static preview server for Kettle & Coin (Node 22+, no install).
+// Usage: node serve.ts [--port 8080]  — serves app/ at the root.
 import { createServer } from "node:http";
-import { extname, join, normalize, resolve, sep } from "node:path";
-import { fileURLToPath } from "node:url";
+import { readFile } from "node:fs/promises";
+import { extname, join, normalize } from "node:path";
 
-const appRoot = resolve(fileURLToPath(new URL("./app", import.meta.url)));
-const args = process.argv.slice(2);
-const flagAt = args.indexOf("--port");
-const wanted = flagAt === -1 ? 8080 : Number(args[flagAt + 1]);
-const port = Number.isInteger(wanted) && wanted > 0 && wanted < 65536 ? wanted : 8080;
-
-const TYPES: Record<string, string> = {
+const portArg = process.argv.indexOf("--port");
+const port = portArg >= 0 ? Number(process.argv[portArg + 1]) : 8080;
+const root = join(process.cwd(), "app");
+const types = {
   ".html": "text/html; charset=utf-8",
-  ".js": "text/javascript; charset=utf-8",
-  ".mjs": "text/javascript; charset=utf-8",
   ".css": "text/css; charset=utf-8",
-  ".json": "application/json; charset=utf-8",
-  ".svg": "image/svg+xml",
-  ".png": "image/png",
+  ".js": "text/javascript; charset=utf-8",
+  ".json": "application/json",
   ".jpg": "image/jpeg",
-  ".jpeg": "image/jpeg",
-  ".webp": "image/webp",
-  ".ico": "image/x-icon",
+  ".png": "image/png",
+  ".svg": "image/svg+xml",
 };
 
-createServer((request, response) => {
-  const url = new URL(request.url ?? "/", "http://localhost");
-  let pathname: string;
+createServer(async (req, res) => {
   try {
-    pathname = decodeURIComponent(url.pathname);
+    const url = new URL(req.url ?? "/", "http://localhost");
+    let path = decodeURIComponent(url.pathname);
+    if (path === "/") path = "/index.html";
+    const file = normalize(join(root, path));
+    if (!file.startsWith(root)) throw new Error("outside root");
+    const body = await readFile(file);
+    res.writeHead(200, { "content-type": types[extname(file)] ?? "application/octet-stream" });
+    res.end(body);
   } catch {
-    response.writeHead(400).end("bad request");
-    return;
+    res.writeHead(404, { "content-type": "text/plain" });
+    res.end("not found");
   }
-  if (pathname.endsWith("/")) pathname += "index.html";
-  const filePath = resolve(join(appRoot, normalize(pathname)));
-  if (filePath !== appRoot && !filePath.startsWith(appRoot + sep)) {
-    response.writeHead(403).end("forbidden");
-    return;
-  }
-  let size: number;
-  try {
-    const info = statSync(filePath);
-    if (!info.isFile()) throw new Error("not a file");
-    size = info.size;
-  } catch {
-    response.writeHead(404).end("not found");
-    return;
-  }
-  response.writeHead(200, {
-    "content-type": TYPES[extname(filePath).toLowerCase()] ?? "application/octet-stream",
-    "content-length": size,
-    "cache-control": "no-store",
-  });
-  createReadStream(filePath).pipe(response);
-}).listen(port, "127.0.0.1", () => {
-  console.log(`Kettle & Coin preview on http://localhost:${port}`);
-});
+}).listen(port, () => console.log(`Kettle & Coin preview at http://localhost:${port}`));
