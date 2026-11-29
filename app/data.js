@@ -141,10 +141,10 @@ export const ACCOUNTS = [
 ];
 
 export const SAMPLE_CSV = `day,label,category,amount
-25,Groceries — Fresh Mart,groceries,-52
+25,Groceries Fresh Mart,groceries,-52
 25,Bus pass top-up,transport,-30
-26,Gas heating — City Power,utilities,-96
-27,Paycheck — Diego (warehouse),income,2640`;
+26,Gas heating,utilities,-96
+27,Paycheck Diego,income,2640`;
 
 // Closed months carry full ledgers too: each category total is split
 // into dated entries with the household's usual labels, so every month
